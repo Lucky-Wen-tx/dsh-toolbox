@@ -108,11 +108,32 @@ function texts(node, out) {
   return out
 }
 
+function classes(node, out) {
+  if (node === null || node === undefined || node === false) return out
+  if (Array.isArray(node)) {
+    for (const child of node) classes(child, out)
+    return out
+  }
+  if (typeof node === 'object') {
+    const className = node.props?.className
+    if (typeof className === 'string') out.push(className)
+    if (Array.isArray(node.children)) for (const child of node.children) classes(child, out)
+  }
+  return out
+}
+
 const copy = texts(tree, []).join('\n')
 assert.match(copy, /会话管理/, 'the page title renders')
 assert.match(copy, /归档是隐藏会话的可逆步骤/, 'the subtitle renders')
 assert.match(copy, /工作区/, 'the workspace section renders while loading')
 assert.match(copy, /加载中/, 'the loading state is shown before the first read')
+
+// The manual refresh button and its spinner are gone; the five-second poll in
+// the panel is the only refresh path now.
+assert.doesNotMatch(copy, /刷新|Refresh/, 'no manual refresh button is rendered')
+const classNames = classes(tree, [])
+assert.equal(classNames.some((name) => name.includes('refresh')), false, 'no refresh-only class survives')
+assert.equal(classNames.some((name) => name.includes('spinner')), false, 'no spinner markup survives')
 
 // The page is a single root element with the plugin marker the styles use.
 assert.equal(tree.props['data-dsh-toolbox'], '')

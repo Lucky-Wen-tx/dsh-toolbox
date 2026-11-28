@@ -13,10 +13,6 @@ window.__ModuleLoader__.load({
 		const UNARCHIVE_ROUTE = '/dsh-toolbox/unarchive';
 		const PREVIEW_ROUTE = '/dsh-toolbox/preview';
 		const PURGE_ROUTE = '/dsh-toolbox/purge';
-		/** How long the refresh spinner stays up at minimum, in milliseconds. */
-		const MIN_SPIN_MS = 1000;
-		/** How long a failure notice stays up, in milliseconds. */
-		const NOTICE_MS = 4000;
 
 		/**
 		 * The client root, captured in `apply` so the official session service
@@ -57,7 +53,6 @@ window.__ModuleLoader__.load({
 				nav: '会话管理',
 				title: '会话管理',
 				subtitle: '按工作区分组列出会话；归档是隐藏会话的可逆步骤，彻底删除不可撤销。',
-				refresh: '刷新',
 				loading: '加载中…',
 				loadFailed: '读取会话数据失败',
 				empty: '没有会话。',
@@ -86,9 +81,6 @@ window.__ModuleLoader__.load({
 					if (pinned > 0) lines.push(`其中 ${pinned} 个已置顶，会一并取消。`);
 					return lines.join('\n');
 				},
-				archivedNotice: '已归档',
-				unarchivedNotice: '已取消归档',
-				purgedNotice: (removed, dirs) => `已删除 ${removed} 个会话、${dirs} 个日志目录`,
 				purgePartial: (failed, removed) => `已删除 ${removed} 个，${failed} 个日志目录被占用，请关闭占用后重试`,
 				sessionActive: (labels) => `会话仍有活动（${labels}），请先停止再删除`,
 				forbiddenOrigin: '请求来源不被允许（仅限本页面）',
@@ -104,7 +96,6 @@ window.__ModuleLoader__.load({
 				nav: 'Sessions',
 				title: 'Session cleanup',
 				subtitle: 'Sessions grouped by workspace. Archiving is the reversible way to hide one; destroying is permanent.',
-				refresh: 'Refresh',
 				loading: 'Loading…',
 				loadFailed: 'Failed to read session data',
 				empty: 'No sessions.',
@@ -133,9 +124,6 @@ window.__ModuleLoader__.load({
 					if (pinned > 0) lines.push(`${pinned} of them pinned — the pins are dropped too.`);
 					return lines.join('\n');
 				},
-				archivedNotice: 'Archived',
-				unarchivedNotice: 'Unarchived',
-				purgedNotice: (removed, dirs) => `Removed ${removed} sessions and ${dirs} log directories`,
 				purgePartial: (failed, removed) => `Removed ${removed}; ${failed} log directories were in use — close them and retry`,
 				sessionActive: (labels) => `The session is still active (${labels}) — stop it first`,
 				forbiddenOrigin: 'This page is not allowed to make that request',
@@ -187,35 +175,6 @@ window.__ModuleLoader__.load({
 			h('path', { d: 'M4 6.5 8 10.5 12 6.5' }),
 		);
 
-		// The loading spinner: a light grey hollow ring with one darker arc that
-		// rotates around it at a constant speed. The arc is a quarter of the
-		// circumference with a round cap, so the head reads as a moving segment
-		// rather than a blinking dot.
-		const SPINNER = h('svg', {
-			className: 'dsh-toolbox__spinner',
-			width: 14,
-			height: 14,
-			viewBox: '0 0 16 16',
-			fill: 'none',
-			strokeWidth: 1.75,
-			strokeLinecap: 'round',
-			'aria-hidden': 'true',
-			focusable: 'false',
-		},
-			// The pale track the dark arc travels along.
-			h('circle', {
-				cx: 8, cy: 8, r: 6,
-				stroke: 'var(--dsw-alias-label-tertiary,#9ca3af)',
-				opacity: 0.28,
-			}),
-			// The darker quarter that spins.
-			h('path', {
-				d: 'M8 2a6 6 0 0 1 6 6',
-				stroke: 'var(--dsw-alias-label-secondary,#6b7280)',
-				opacity: 1,
-			}),
-		);
-
 		// ── styles ──────────────────────────────────────────────────────────
 		// The header block restates the built-in plugins page (ui-settings-plugins:
 		// `.section{gap:12px}`, `.heading{18px/600, margin:0}`,
@@ -240,23 +199,6 @@ window.__ModuleLoader__.load({
 .dsh-toolbox__btn:active:not(:disabled) { background:var(--dsw-alias-interactive-bg-active,rgba(127,127,127,.16)); }
 .dsh-toolbox__btn:focus-visible { outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary,#4d6bfe)); outline-offset:2px; }
 .dsh-toolbox__btn:disabled { cursor:default; opacity:.45; }
-/*
- * The refresh button keeps its label in the DOM while loading, merely hidden,
- * and centres the spinner over the same box. The label therefore keeps
- * measuring exactly what it measured before, so the button width is identical
- * in both states and the section header never shifts — for any language and
- * any font, without hard-coding a width per translation.
- */
-.dsh-toolbox__btn--refresh { box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; position:relative; }
-.dsh-toolbox__label { display:block; }
-.dsh-toolbox__btn--busy .dsh-toolbox__label { visibility:hidden; }
-/* The spinner gets its own full-bleed layer so its rotation transform stays its own. */
-.dsh-toolbox__spinnerLayer { align-items:center; display:flex; inset:0; justify-content:center; position:absolute; }
-/* A busy button keeps full opacity: the spinner must stay legible. */
-.dsh-toolbox__btn--busy:disabled { cursor:default; opacity:1; }
-.dsh-toolbox__spinner { display:block; flex:none; }
-@media (prefers-reduced-motion:no-preference) { .dsh-toolbox__spinner { animation:dsh-toolbox-spin .8s linear infinite; } }
-@keyframes dsh-toolbox-spin { to { transform:rotate(360deg); } }
 .dsh-toolbox__btn--danger { border-color:color-mix(in srgb, var(--dsw-alias-state-error-primary,#dc2626) 45%, transparent); color:var(--dsw-alias-state-error-primary,#dc2626); }
 .dsh-toolbox__btn--danger:hover:not(:disabled) { background:color-mix(in srgb, var(--dsw-alias-state-error-primary,#dc2626) 10%, transparent); }
 .dsh-toolbox__groups { display:flex; flex-direction:column; }
@@ -510,24 +452,21 @@ window.__ModuleLoader__.load({
 			const [state, setState] = React.useState(null);
 			const [error, setError] = React.useState(null);
 			const [busyIds, setBusyIds] = React.useState(() => new Set());
-			const [notice, setNotice] = React.useState(null);
-			const noticeTimer = React.useRef(null);
+			// The last action failure, shown above the list. It stays until the
+			// next action clears it: a failed destroy must not scroll away.
+			const [actionError, setActionError] = React.useState(null);
 			// Explicit open/closed choices, loaded once from storage so a reload
 			// and a restart both restore what the user last did.
 			const [view, setView] = React.useState(loadViewState);
 			const groupOpen = view.groups;
 			const orphanOpen = view.orphans;
-			const [tick, setTick] = React.useState(0);
-			// The in-flight read, shared by the poll and every manual refresh.
+			// The in-flight read, shared by the poll and every action's reload.
 			const inFlight = React.useRef(null);
-			// What the spinner reflects: a read the user asked for by hand, so a
-			// background poll never flickers the button.
-			const [manualLoading, setManualLoading] = React.useState(false);
 
 			const reload = React.useCallback(async () => {
-				// One read at a time: the 5s poll and a manual refresh can overlap,
-				// and on a slow disk the older response could land last and paint
-				// stale rows over fresh ones.
+				// One read at a time: the 5s poll and an action's reload can
+				// overlap, and on a slow disk the older response could land last
+				// and paint stale rows over fresh ones.
 				if (inFlight.current !== null) return inFlight.current;
 				const run = (async () => {
 					try {
@@ -546,7 +485,7 @@ window.__ModuleLoader__.load({
 
 			React.useEffect(() => {
 				void reload();
-			}, [reload, tick]);
+			}, [reload]);
 
 			React.useEffect(() => {
 				const timer = window.setInterval(() => {
@@ -569,57 +508,13 @@ window.__ModuleLoader__.load({
 			}, [groupOpen, orphanOpen, state]);
 
 			/**
-			 * The refresh button: wait for the current read, then read again.
+			 * Keep the last failure visible until the next action clears it.
 			 *
-			 * `reload()` collapses overlapping calls into the in-flight one, which
-			 * would swallow a click that lands mid-poll — the user would see the
-			 * pre-click data and believe the button did nothing. Awaiting the
-			 * in-flight read first means every click ends in a read that started
-			 * after it, and rapid clicks share one follow-up instead of stacking.
+			 * A transient toast disappeared before a slow reader could act on it,
+			 * and a blocking `alert` froze the poll; a fixed line above the list is
+			 * both readable and non-blocking.
 			 */
-			const requestRefresh = React.useCallback(async () => {
-				if (manualLoading) return;
-				setManualLoading(true);
-				// Hold the spinner for at least MIN_SPIN_MS: a local read settles in
-				// a few milliseconds, and a flash of motion reads as a glitch
-				// rather than as feedback. The remaining time is measured from the
-				// click, so the total is `max(MIN_SPIN_MS, request time)` — a slow
-				// read is shown for exactly as long as it takes, never padded twice.
-				const startedAt = Date.now();
-				try {
-					if (inFlight.current !== null) await inFlight.current;
-					await reload();
-				} finally {
-					const remaining = MIN_SPIN_MS - (Date.now() - startedAt);
-					if (remaining > 0) {
-						await new Promise((resolve) => {
-							window.setTimeout(resolve, remaining);
-						});
-					}
-					setManualLoading(false);
-				}
-			}, [manualLoading, reload]);
-
-			/**
-			 * Show one failure at a time, above the list.
-			 *
-			 * A blocking `alert` would freeze the poll and the spinner, and two
-			 * quick failures would stack modal dialogs; a notice that replaces
-			 * itself and expires keeps the page responsive. The timer is the
-			 * newest one only, so a second message restarts the countdown.
-			 */
-			const showNotice = React.useCallback((text) => {
-				if (noticeTimer.current !== null) window.clearTimeout(noticeTimer.current);
-				setNotice(text);
-				noticeTimer.current = window.setTimeout(() => {
-					noticeTimer.current = null;
-					setNotice(null);
-				}, NOTICE_MS);
-			}, []);
-
-			React.useEffect(() => () => {
-				if (noticeTimer.current !== null) window.clearTimeout(noticeTimer.current);
-			}, []);
+			const showError = React.useCallback((text) => setActionError(text), []);
 
 			const markBusy = (sessionId, busy) => {
 				setBusyIds((previous) => {
@@ -632,21 +527,20 @@ window.__ModuleLoader__.load({
 
 			const withBusy = async (sessionId, run) => {
 				markBusy(sessionId, true);
-				setNotice(null);
+				setActionError(null);
 				try {
-					const message = await run();
-					if (typeof message === 'string' && message !== '') showNotice(message);
+					await run();
 				} catch (failure) {
 					const code = failure instanceof Error ? failure.message : '';
-					if (code === 'session-running') showNotice(s.runningRefused);
-					else if (code === 'session-in-use') showNotice(s.sessionInUse);
-					else if (code === 'session-active') showNotice(s.sessionActive(activityLabels(failure.body)));
-					else if (code === 'artifact-not-located') showNotice(s.artifactMissing);
-					else if (code === 'forbidden-origin') showNotice(s.forbiddenOrigin);
+					if (code === 'session-running') showError(s.runningRefused);
+					else if (code === 'session-in-use') showError(s.sessionInUse);
+					else if (code === 'session-active') showError(s.sessionActive(activityLabels(failure.body)));
+					else if (code === 'artifact-not-located') showError(s.artifactMissing);
+					else if (code === 'forbidden-origin') showError(s.forbiddenOrigin);
 					else if (code === 'purge-partial') {
 						const failed = Array.isArray(failure.body?.failed) ? failure.body.failed.length : 0;
-						showNotice(s.purgePartial(failed, failure.body?.removed ?? 0));
-					} else showNotice(`${s.actionFailed}: ${code}`);
+						showError(s.purgePartial(failed, failure.body?.removed ?? 0));
+					} else showError(`${s.actionFailed}: ${code}`);
 				} finally {
 					// Refresh even after a failure: a partial destroy already removed
 					// some files, and the rows must stop claiming otherwise.
@@ -672,10 +566,7 @@ window.__ModuleLoader__.load({
 			// that names how much of the subagent subtree goes with it.
 			const archiveToggle = (row) => {
 				const route = row.archived ? UNARCHIVE_ROUTE : ARCHIVE_ROUTE;
-				void withBusy(row.id, async () => {
-					await post(route, { sessionId: row.id });
-					return row.archived ? s.unarchivedNotice : s.archivedNotice;
-				});
+				void withBusy(row.id, () => post(route, { sessionId: row.id }));
 			};
 
 			/**
@@ -695,11 +586,11 @@ window.__ModuleLoader__.load({
 					preview = await post(PREVIEW_ROUTE, { sessionId: row.id });
 				} catch (failure) {
 					const code = failure instanceof Error ? failure.message : '';
-					if (code === 'session-not-archived') return showNotice(s.mustArchiveFirst);
-					if (code === 'session-running') return showNotice(s.runningRefused);
-					if (code === 'session-in-use') return showNotice(s.sessionInUse);
-					if (code === 'session-active') return showNotice(s.sessionActive(activityLabels(failure.body)));
-					if (code === 'artifact-not-located') return showNotice(s.artifactMissing);
+					if (code === 'session-not-archived') return showError(s.mustArchiveFirst);
+					if (code === 'session-running') return showError(s.runningRefused);
+					if (code === 'session-in-use') return showError(s.sessionInUse);
+					if (code === 'session-active') return showError(s.sessionActive(activityLabels(failure.body)));
+					if (code === 'artifact-not-located') return showError(s.artifactMissing);
 					// Anything else (a transport hiccup, a slow probe) must not make
 					// the action impossible: fall through to the plain confirmation.
 				}
@@ -719,12 +610,11 @@ window.__ModuleLoader__.load({
 				if (!confirmed) return;
 
 				void withBusy(row.id, async () => {
-					const body = await post(PURGE_ROUTE, { sessionId: row.id });
+					await post(PURGE_ROUTE, { sessionId: row.id });
 					// The files and registry entries are gone, so the official
 					// list should stop naming it now rather than at the next
 					// refresh — the sidebar is visible behind this page.
 					forgetInOfficialList(row.id);
-					return s.purgedNotice(body.removed ?? 0, body.directories ?? 0);
 				});
 			};
 
@@ -776,7 +666,7 @@ window.__ModuleLoader__.load({
 					h('p', { className: 'dsh-toolbox__sub' }, s.subtitle),
 				),
 				error === null ? null : h('div', { className: 'dsh-toolbox__error' }, `${s.loadFailed}: ${error}`),
-				notice === null ? null : h('div', { className: 'dsh-toolbox__error', role: 'alert' }, notice),
+				actionError === null ? null : h('div', { className: 'dsh-toolbox__error', role: 'alert' }, actionError),
 
 				// ── section 1: workspaces ──────────────────────────────────
 				h('div', { className: 'dsh-toolbox__section' },
@@ -784,24 +674,6 @@ window.__ModuleLoader__.load({
 						h('span', { className: 'dsh-toolbox__sectionTitle' }, s.workspacesSection),
 						h('span', { className: 'dsh-toolbox__sectionCount' },
 							state === null ? s.loading : s.summary(groups.length, sessionCount, formatBytes(totalBytes) || '0 B'),
-						),
-						h('button', {
-							type: 'button',
-							className: manualLoading
-								? 'dsh-toolbox__btn dsh-toolbox__btn--refresh dsh-toolbox__btn--busy dsh-toolbox__sectionAction'
-								: 'dsh-toolbox__btn dsh-toolbox__btn--refresh dsh-toolbox__sectionAction',
-							disabled: manualLoading,
-							// The visible label is hidden (not removed) while loading,
-							// which takes its text out of the accessibility tree; the
-							// explicit name keeps the button announced in both states.
-							'aria-label': s.refresh,
-							'aria-busy': manualLoading ? 'true' : 'false',
-							onClick: requestRefresh,
-						},
-							h('span', { className: 'dsh-toolbox__label' }, s.refresh),
-							manualLoading
-								? h('span', { className: 'dsh-toolbox__spinnerLayer' }, SPINNER)
-								: null,
 						),
 					),
 					groups.length === 0

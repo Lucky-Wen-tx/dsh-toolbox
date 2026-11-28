@@ -27,6 +27,10 @@ planned.
 - An **orphaned subagent** (its parent is gone) can be destroyed directly: it has
   no sidebar row and therefore no archive flag, so nothing else could ever clean
   it up.
+- The page re-reads the list every five seconds, so an archive or destroy made in
+  another tab appears without a manual refresh. A failed action stays visible as
+  a line above the list until the next action; successful actions have no toast —
+  the row itself changes.
 
 ### Deliberate boundaries
 
